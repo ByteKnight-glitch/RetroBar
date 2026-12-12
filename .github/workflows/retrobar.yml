@@ -2,9 +2,10 @@ name: RetroBar
 
 on:
   push:
-    branches: [ master ]
+    branches: [ vista ]
   pull_request:
-    branches: [ master ]
+    branches: [ vista ]
+  workflow_dispatch:
 
 jobs:
 
