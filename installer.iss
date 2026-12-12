@@ -4,19 +4,14 @@
 #define RetroBarReleasesURL RetroBarURL + "/releases"
 #define RetroBarExeName "RetroBar.exe"
 
-#define DotNet6VersionDownload "6.0.36"
-#define DotNet6VersionMinimum "6.0.2"
-#define DotNet6VersionMaximum "6.1.0"
 #define DotNetVersionFile "RetroBar_DotNetRuntimeLatest.txt"
 #define DotNet10VersionMinimum "10.0.0"
 #define DotNet10VersionMaximum "10.1.0"
 #define DotNetInstallerExe "RetroBar_DotNetRuntimeInstaller.exe"
 #define DotNetInstallerTitle "Microsoft .NET Desktop Runtime"
 
-#define TargetFramework6 "net6.0-windows"
 #define TargetFramework10 "net10.0-windows"
 #define ReleasePathBase "RetroBar\bin\Release\"
-#define ReleasePath6 ReleasePathBase + TargetFramework6
 #define ReleasePath10 ReleasePathBase + TargetFramework10
 #define Excludes "Languages,Themes,Resources,System.Diagnostics.EventLog.Messages.dll"
 
@@ -47,9 +42,11 @@ DefaultDirName={autopf}\{#RetroBarName}
 UninstallDisplayIcon={app}\{#RetroBarExeName}
 SetupMutex={#RetroBarName}Installer
 SetupIconFile=RetroBar\Resources\retrobar.ico
-ArchitecturesInstallIn64BitMode=x64compatible or arm64
+ArchitecturesAllowed=x64
+ArchitecturesInstallIn64BitMode=x64
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+MinVersion=10.0
 OutputBaseFilename=RetroBarInstaller
 OutputDir=bin
 Compression=lzma2
@@ -151,12 +148,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "autostart"; Description: "{cm:AutoStartProgram,{#RetroBarName}}"; GroupDescription: "{cm:AutoStartProgramGroupDescription}"; Flags: unchecked
 
 [Files]
-Source: "{#ReleasePath10}\publish-ARM64\*"; DestDir: "{app}"; Check: PreferArm64Files; Flags: ignoreversion recursesubdirs; Excludes: "{#Excludes}"
-Source: "{#ReleasePath6}\publish-x64\*"; DestDir: "{app}"; Check: PreferX64Files; Flags: solidbreak ignoreversion recursesubdirs; Excludes: "{#Excludes}"; OnlyBelowVersion: 10.0
-Source: "{#ReleasePath6}\publish-x86\*"; DestDir: "{app}"; Check: PreferX86Files; Flags: solidbreak ignoreversion recursesubdirs; Excludes: "{#Excludes}"; OnlyBelowVersion: 10.0
-Source: "{#ReleasePath6}\publish-x64\System.Diagnostics.EventLog.Messages.dll"; DestDir: "{app}"; Flags: ignoreversion; OnlyBelowVersion: 10.0
-Source: "{#ReleasePath10}\publish-x64\*"; DestDir: "{app}"; Check: PreferX64Files; Flags: solidbreak ignoreversion recursesubdirs; Excludes: "{#Excludes}"; MinVersion: 10.0
-Source: "{#ReleasePath10}\publish-x86\*"; DestDir: "{app}"; Check: PreferX86Files; Flags: solidbreak ignoreversion recursesubdirs; Excludes: "{#Excludes}"; MinVersion: 10.0
+Source: "{#ReleasePath10}\publish-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs; Excludes: "{#Excludes}"; MinVersion: 10.0
 Source: "{#ReleasePath10}\publish-x64\Languages\*"; DestDir: "{app}\Languages"; Flags: ignoreversion recursesubdirs
 Source: "{#ReleasePath10}\publish-x64\Themes\*"; DestDir: "{app}\Themes"; Flags: ignoreversion recursesubdirs
 Source: "{#ReleasePath10}\publish-x64\Resources\*"; DestDir: "{app}\Resources"; Flags: ignoreversion recursesubdirs
@@ -181,21 +173,6 @@ var
   DownloadPage: TDownloadWizardPage;
   DotNetChecked: boolean;
   DotNetMissing: boolean;
-
-function PreferArm64Files: Boolean;
-begin
-  Result := IsArm64;
-end;
-
-function PreferX64Files: Boolean;
-begin
-  Result := not PreferArm64Files and IsX64Compatible;
-end;
-
-function PreferX86Files: Boolean;
-begin
-  Result := not PreferArm64Files and not PreferX64Files;
-end;
 
 // Version check courtesy https://engy.us/blog/2021/02/28/installing-net-5-runtime-automatically-with-inno-setup/
 function CompareVersion(V1, V2: string): Integer;
@@ -291,7 +268,6 @@ var
   I: Integer;
   meetsMinimumVersion: Boolean;
   meetsMaximumVersion: Boolean;
-  winVersion: TWindowsVersion;
 begin
   Result := True;
 
@@ -303,28 +279,13 @@ begin
 
   DotNetChecked := True;
   DotNetMissing := True;
-  if PreferArm64Files() then
-    registryKey := 'SOFTWARE\WOW6432Node\dotnet\Setup\InstalledVersions\arm64\sharedfx\Microsoft.WindowsDesktop.App'
-  else if PreferX64Files() then
-    registryKey := 'SOFTWARE\WOW6432Node\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App'
-  else if PreferX86Files() then
-    registryKey := 'SOFTWARE\dotnet\Setup\InstalledVersions\x86\sharedfx\Microsoft.WindowsDesktop.App';
+  registryKey := 'SOFTWARE\WOW6432Node\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App';
   if RegGetValueNames(HKLM, registryKey, runtimes) then
   begin
-    GetWindowsVersionEx(winVersion);
-
     for I := 0 to GetArrayLength(runtimes)-1 do
     begin
-      if winVersion.Major < 10 then
-      begin
-        meetsMinimumVersion := not (CompareVersion(runtimes[I], '{#DotNet6VersionMinimum}') = -1);
-        meetsMaximumVersion := CompareVersion(runtimes[I], '{#DotNet6VersionMaximum}') = -1;
-      end
-      else
-      begin
-        meetsMinimumVersion := not (CompareVersion(runtimes[I], '{#DotNet10VersionMinimum}') = -1);
-        meetsMaximumVersion := CompareVersion(runtimes[I], '{#DotNet10VersionMaximum}') = -1;
-      end;
+      meetsMinimumVersion := not (CompareVersion(runtimes[I], '{#DotNet10VersionMinimum}') = -1);
+      meetsMaximumVersion := CompareVersion(runtimes[I], '{#DotNet10VersionMaximum}') = -1;
       
       if meetsMinimumVersion and meetsMaximumVersion then
       begin
@@ -364,12 +325,7 @@ var
 begin
   baseUrl := Format('https://dotnetcli.azureedge.net/dotnet/WindowsDesktop/%s/windowsdesktop-runtime-%s', [version, version]);
   DownloadPage.Clear;
-  if PreferArm64Files() then
-    DownloadPage.Add(Format('%s-win-arm64.exe', [baseUrl]), '{#DotNetInstallerExe}', '')
-  else if PreferX64Files() then
-    DownloadPage.Add(Format('%s-win-x64.exe', [baseUrl]), '{#DotNetInstallerExe}', '')
-  else if PreferX86Files() then
-    DownloadPage.Add(Format('%s-win-x86.exe', [baseUrl]), '{#DotNetInstallerExe}', '');
+  DownloadPage.Add(Format('%s-win-x64.exe', [baseUrl]), '{#DotNetInstallerExe}', '');
   DownloadPage.Show;
   // Allow the install to proceed even if the download fails
   // The user will be prompted again when they launch RetroBar
@@ -411,24 +367,14 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
   downloadVersion: AnsiString;
-  winVersion: TWindowsVersion;
 begin
   Result := True;
   if CurPageID = wpReady then begin
     if not DotNetRuntimeIsMissing() then Exit;
 
-    // To be used if we switch to a version that actually gets updates
-    GetWindowsVersionEx(winVersion);
-    if winVersion.Major < 10 then
-    begin
-      DownloadDotNetRuntime('{#DotNet6VersionDownload}');
-    end
-    else
-    begin
-      if not DownloadDotNetVersion('10.0') then Exit;
-      if not LoadStringFromFile(ExpandConstant('{tmp}\{#DotNetVersionFile}'), downloadVersion) then Exit;
-      DownloadDotNetRuntime(downloadVersion);
-    end;
+    if not DownloadDotNetVersion('10.0') then Exit;
+    if not LoadStringFromFile(ExpandConstant('{tmp}\{#DotNetVersionFile}'), downloadVersion) then Exit;
+    DownloadDotNetRuntime(downloadVersion);
   end;
 end;
 

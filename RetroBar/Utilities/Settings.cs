@@ -192,14 +192,14 @@ namespace RetroBar.Utilities
             }
         }
 
-        private bool _showDesktopButton = false;
+        private bool _showDesktopButton = true;
         public bool ShowDesktopButton
         {
             get => _showDesktopButton;
             set => Set(ref _showDesktopButton, value);
         }
 
-        private bool _peekAtDesktop = false;
+        private bool _peekAtDesktop = true;
         public bool PeekAtDesktop
         {
             get => _peekAtDesktop;
@@ -340,7 +340,7 @@ namespace RetroBar.Utilities
             set => Set(ref _quickLaunchOrder, value);
         }
 
-        private bool _showTaskThumbnails = false;
+        private bool _showTaskThumbnails = true;
         public bool ShowTaskThumbnails
         {
             get => _showTaskThumbnails;

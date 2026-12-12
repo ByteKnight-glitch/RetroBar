@@ -8,8 +8,7 @@ Pining for simpler times? RetroBar teleports you back in time by replacing your 
 RetroBar is based on the [ManagedShell](https://github.com/cairoshell/ManagedShell) library for great compatibility and performance.
 
 ## Requirements
-- Windows 7 SP1, Windows 8.1, Windows 10, or Windows 11
-  - Fresh installs of Windows 7 may require additional Windows updates. See [#1319](https://github.com/dremin/RetroBar/issues/1319) for details.
+- Windows 10 or Windows 11
 - Microsoft .NET Desktop Runtime - When using the RetroBar installer, this is automatically downloaded and installed if necessary. If you're using the portable version, you will be prompted to download on first launch.
 
 ## Features

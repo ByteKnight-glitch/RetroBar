@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -20,6 +21,7 @@ namespace RetroBar.Controls
 
         private DispatcherTimer _toolTipTimer;
         private EventHandler _renderingHandler;
+        private readonly IntPtr _taskbarHandle = Process.GetCurrentProcess().MainWindowHandle;
 
         public TaskThumbnail()
         {
@@ -179,6 +181,7 @@ namespace RetroBar.Controls
 
             if (_thumbHandle != IntPtr.Zero)
             {
+                SetWindowPeek(false);
                 NativeMethods.DwmUnregisterThumbnail(_thumbHandle);
                 _thumbHandle = IntPtr.Zero;
             }
@@ -196,6 +199,7 @@ namespace RetroBar.Controls
 
             if (NativeMethods.DwmIsCompositionEnabled() && SourceWindowHandle != IntPtr.Zero && Handle != IntPtr.Zero && NativeMethods.DwmRegisterThumbnail(Handle, SourceWindowHandle, out _thumbHandle) == 0)
             {
+                SetWindowPeek(true);
                 Refresh();
                 // once loaded, we need to refresh the thumbnail...
                 _renderingHandler = (s, a) => Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(Refresh));
@@ -203,6 +207,19 @@ namespace RetroBar.Controls
             }
 
             _toolTipTimer.Start();
+        }
+
+        private void SetWindowPeek(bool enabled)
+        {
+            if (NativeMethods.DwmIsCompositionEnabled() && _taskbarHandle != IntPtr.Zero && SourceWindowHandle != IntPtr.Zero)
+            {
+                NativeMethods.DwmActivateLivePreview(
+                    enabled ? 1u : 0u,
+                    _taskbarHandle,
+                    SourceWindowHandle,
+                    NativeMethods.AeroPeekType.Window,
+                    IntPtr.Zero);
+            }
         }
 
         private void ToolTipTimer_Tick(object sender, EventArgs e)
