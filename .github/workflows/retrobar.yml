@@ -138,3 +138,6 @@ jobs:
       with:
         name: RetroBar Portable
         path: RetroBar\portable\
+
+    - name: Finish
+      run: echo "Finish"
